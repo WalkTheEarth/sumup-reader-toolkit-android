@@ -393,8 +393,11 @@ public final class SumUpReader {
                 return;
             }
             enqueueWrite(wakeChar.getUuid(), wakePayload());
-        } else if (status == 0x31 || status == 0x34) {
+        } else if (status == 0x31) {
             waitForBondOrReady();
+        } else if (status == 0x34) {
+            // Official app behaviour: '4' means awake/ready, skip bonding.
+            enableDataNotify();
         }
     }
 
@@ -415,7 +418,6 @@ public final class SumUpReader {
         }
         pollBond(0);
     }
-
     @SuppressWarnings("MissingPermission")
     private void pollBond(int attempt) {
         if (device.getBondState() == BluetoothDevice.BOND_BONDED) {
