@@ -95,6 +95,7 @@ public final class SumUpReader {
     private UUID descriptorTarget;
     private boolean nameReadPending;
     private boolean bondWaitStarted;
+    private int lastStatus = -1;
 
     private int pendingSeq = -1;
     private int pendingModule = -1;
@@ -382,7 +383,10 @@ public final class SumUpReader {
             return;
         }
         int status = value[0] & 0xFF;
-        log(String.format(Locale.ROOT, "status 0x%02X", status));
+        if (status != lastStatus) {
+            lastStatus = status;
+            log(String.format(Locale.ROOT, "status 0x%02X", status));
+        }
         if (status == 0x30 || status == 0x33) {
             if (wakeChar == null) {
                 listener.onError("reader is missing the wake characteristic");
@@ -475,7 +479,7 @@ public final class SumUpReader {
             listener.onError("reader is not ready");
             return;
         }
-        sendCommand(Protocol.showResult(approved, 3, nextSeq()), frame ->
+        sendCommand(Protocol.showResult(approved, 10, nextSeq()), frame ->
                 log("result reply: " + (frame == null ? "(none)" : Protocol.hex(frame))));
     }
 

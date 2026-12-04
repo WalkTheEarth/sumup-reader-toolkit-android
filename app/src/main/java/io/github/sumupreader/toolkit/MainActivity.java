@@ -58,6 +58,11 @@ public final class MainActivity extends Activity implements SumUpReader.Listener
     private ScanCallback scanCallback;
     private ArrayAdapter<String> deviceAdapter;
     private SumUpReader reader;
+    private final StringBuilder logBuffer = new StringBuilder();
+    private final Runnable renderLog = () -> {
+        logView.setText(logBuffer.toString());
+        scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+    };
 
     private static final class DeviceItem {
         final BluetoothDevice device;
@@ -307,8 +312,14 @@ public final class MainActivity extends Activity implements SumUpReader.Listener
     }
 
     private void log(String line) {
-        logView.append(line + "\n");
-        scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+        main.post(() -> {
+            logBuffer.append(line).append('\n');
+            if (logBuffer.length() > 12000) {
+                logBuffer.delete(0, logBuffer.length() - 12000);
+            }
+            main.removeCallbacks(renderLog);
+            main.postDelayed(renderLog, 80);
+        });
     }
 
     @Override
@@ -318,21 +329,27 @@ public final class MainActivity extends Activity implements SumUpReader.Listener
 
     @Override
     public void onReady(SumUpReader readyReader) {
-        status.setText("Ready: " + (readyReader.getReaderName() == null ? "reader" : readyReader.getReaderName()));
-        setControlsEnabled(true);
-        log("reader is ready");
+        runOnUiThread(() -> {
+            status.setText("Ready: " + (readyReader.getReaderName() == null ? "reader" : readyReader.getReaderName()));
+            setControlsEnabled(true);
+            log("reader is ready");
+        });
     }
 
     @Override
     public void onDisconnected() {
-        setControlsEnabled(false);
-        status.setText(R.string.status_idle);
-        log("reader disconnected");
+        runOnUiThread(() -> {
+            setControlsEnabled(false);
+            status.setText(R.string.status_idle);
+            log("reader disconnected");
+        });
     }
 
     @Override
     public void onError(String message) {
-        log("error: " + message);
-        status.setText("Error");
+        runOnUiThread(() -> {
+            log("error: " + message);
+            status.setText("Error");
+        });
     }
 }

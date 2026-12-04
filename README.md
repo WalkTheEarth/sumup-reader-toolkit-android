@@ -16,6 +16,10 @@ you own, over Bluetooth LE.
   screen. No transaction exists.
 * Live log pane.
 
+**Hardware-verified** on a SumUp Air Pin (firmware 7.30): the reader displayed
+`HELLO SUMUP` via `display_text` and `Payment approved` via `result_display`.
+The approved/declined commands only draw on the screen; no payment exists.
+
 The app is intentionally small: one activity, platform widgets, no AndroidX or
 third-party dependencies beyond the platform BLE APIs.
 
@@ -60,9 +64,11 @@ or reset the display.
 
 ## Pairing
 
-The reader requires a BLE bond. The app calls `createBond()` when the reader's
-status byte is `0x31`/`0x34` and polls until the bond completes. If the reader
-is still bonded to another phone, pairing fails; reset its Bluetooth link:
+The reader requires a BLE bond. The passkey is the **last three digits of the
+reader's serial number** — the SumUp app asks for this during setup (for
+`SumUp 123`, enter `123`). The easiest path is to pair the reader in the SumUp
+app first; this app then reuses the phone's existing OS bond. If the reader is
+still bonded to another phone, pairing fails; reset its Bluetooth link:
 
 1. Unplug the reader and switch it off.
 2. Hold the power button until the screen shows **“Release…”**.
@@ -77,6 +83,8 @@ You may need to pair the reader with the official SumUp app again afterwards.
   are not fully characterised. Keep tests short and ASCII.
 * The Solo multi-line layout (0x0117) is not exposed in the app.
 * `display_text` on Pin+ is unverified.
+* A reader that is bonded to a phone may prefer that single bond; pair the
+  reader on the phone you are using.
 * No payments, protected session, refunds or printing.
 * Firmware updates may change the protocol.
 
