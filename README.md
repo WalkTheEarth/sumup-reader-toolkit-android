@@ -12,8 +12,8 @@ you own, over Bluetooth LE.
 * Connects, wakes, pairs and sends `get_device_info` like the official app.
 * **Show text** — Air-family `display_text` (0x010B).
 * **Approved / Declined** — `result_display` (0x010A).
-* **Demo payment** — purely visual: amount screen, two-second pause, approved
-  screen. No transaction exists.
+* **Demo payment** — realistic visual simulation: `TAP OR INSERT £5`, a
+  three-second pause, then the approved screen. No transaction exists.
 * Live log pane.
 
 **Hardware-verified** on a SumUp Air Pin (firmware 7.30): the reader displayed
@@ -79,8 +79,12 @@ You may need to pair the reader with the official SumUp app again afterwards.
 
 ## Limitations
 
-* Air `display_text` is a single short message; wrapping and character support
-  are not fully characterised. Keep tests short and ASCII.
+* Air `display_text` is a single short message. The Air display accepts about
+  19 bytes; longer text returns `0xFFF6` (`NO_SPACE_LCD`). The `£` glyph works.
+  `TAP OR INSERT £5` fits; `TAP OR INSERT £EXAMPLE` does not.
+* There is no bitmap/image command in the reader's known protocol, and the Air
+  rejects the Solo-only positioned layout (`0xFFF6`). Text and built-in result
+  icons only; no arbitrary images.
 * The Solo multi-line layout (0x0117) is not exposed in the app.
 * `display_text` on Pin+ is unverified.
 * A reader that is bonded to a phone may prefer that single bond; pair the

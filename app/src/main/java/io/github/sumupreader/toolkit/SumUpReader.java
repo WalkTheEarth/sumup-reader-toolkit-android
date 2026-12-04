@@ -483,9 +483,9 @@ public final class SumUpReader {
                 log("result reply: " + (frame == null ? "(none)" : Protocol.hex(frame))));
     }
 
-    public void sendDemo(String amount) {
-        sendText("DEMO " + amount + " - NOT A PAYMENT");
-        main.postDelayed(() -> sendResult(true), 2000);
+    public void sendSimulatedPayment(String amountText) {
+        sendText("TAP OR INSERT " + amountText);
+        main.postDelayed(() -> sendResult(true), 3000);
     }
 
     private void sendDeviceInfo() {

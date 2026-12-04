@@ -127,7 +127,7 @@ public final class MainActivity extends Activity implements SumUpReader.Listener
         });
         demoButton.setOnClickListener(v -> {
             if (reader != null) {
-                reader.sendDemo("1.23 EUR");
+                reader.sendSimulatedPayment("£5");
             }
         });
         disconnectButton.setOnClickListener(v -> disconnect());
