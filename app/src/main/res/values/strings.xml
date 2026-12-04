@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SumUp Reader Display</string>
+    <string name="disclaimer">Unofficial. Display only — this app never takes a payment.</string>
+    <string name="scan">Scan for readers</string>
+    <string name="connect_hint">Tap a reader to connect</string>
+    <string name="disconnect">Disconnect</string>
+    <string name="show_text">Show text</string>
+    <string name="approved">Approved screen</string>
+    <string name="declined">Declined screen</string>
+    <string name="demo">Demo payment (visual only)</string>
+    <string name="text_hint">Text to show on the reader</string>
+    <string name="status_idle">Idle</string>
+</resources>
