@@ -1,14 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SumUp Reader Display</string>
-    <string name="disclaimer">Unofficial. Display only — this app never takes a payment.</string>
+    <string name="app_subtitle">Unofficial toolkit · visual output only</string>
+    <string name="disclaimer">Not affiliated with SumUp. This app draws on the reader screen. It never takes, authorises or settles a payment.</string>
+
+    <string name="connection_title">Connection</string>
+    <string name="status_idle">Not connected</string>
+    <string name="status_detail_idle">Scan, then tap your reader.</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_detail_connecting">Waking the reader and preparing Bluetooth.</string>
+    <string name="status_ready">Ready</string>
+    <string name="status_detail_ready">Connected and listening.</string>
+    <string name="status_error">Connection problem</string>
     <string name="scan">Scan for readers</string>
-    <string name="connect_hint">Tap a reader to connect</string>
+    <string name="scanning">Scanning…</string>
+    <string name="scan_hint">Only readers advertising a known SumUp service are shown.</string>
+    <string name="scan_hint_empty">No readers found. Wake the reader and try again.</string>
+    <string name="scan_hint_found">Tap a reader to connect.</string>
     <string name="disconnect">Disconnect</string>
+    <string name="device_meta">%1$s · %2$d dBm</string>
+
+    <string name="reader_title">Reader</string>
+    <string name="reader_name_fallback">SumUp reader</string>
+    <string name="refresh">Refresh</string>
+    <string name="battery">Battery</string>
+    <string name="software">Software</string>
+    <string name="bluetooth_firmware">Bluetooth</string>
+    <string name="serial">Serial</string>
+    <string name="part_number">Part number</string>
+    <string name="value_unknown">—</string>
+
+    <string name="display_title">Display</string>
+    <string name="display_helper">Text and result screens are visual only. Nothing here starts a transaction.</string>
+    <string name="text_hint">Text for the reader</string>
+    <string name="text_count">%1$d / %2$d bytes</string>
+    <string name="preset_hello">HELLO</string>
+    <string name="preset_tap">TAP £5</string>
+    <string name="preset_thanks">THANKS</string>
+    <string name="keep_on_screen">Keep on screen</string>
+    <string name="keep_hint">Uses timeout 0. The message stays until replaced or the reader sleeps.</string>
     <string name="show_text">Show text</string>
-    <string name="approved">Approved screen</string>
-    <string name="declined">Declined screen</string>
-    <string name="demo">Demo payment (visual only)</string>
-    <string name="text_hint">Text to show on the reader</string>
-    <string name="status_idle">Idle</string>
+    <string name="approved">Approved</string>
+    <string name="declined">Declined</string>
+    <string name="result_helper">Draws the reader\'s built-in result icon. No payment exists.</string>
+    <string name="simulated_payment">Simulated payment</string>
+    <string name="simulated_payment_helper">Shows TAP OR INSERT with your amount, waits three seconds, then draws the result.</string>
+    <string name="amount_hint">Amount</string>
+    <string name="simulate">Simulate</string>
+
+    <string name="card_status_title">Card status</string>
+    <string name="card_label">Card</string>
+    <string name="card_not_checked">Not checked yet</string>
+    <string name="check_card">Check card</string>
+    <string name="card_helper">Read-only. Reports card presence and interface flags; it never reads card data.</string>
+
+    <string name="log_title">Activity log</string>
+    <string name="clear">Clear</string>
+    <string name="log_cleared">Log cleared</string>
+    <string name="log_welcome">Unofficial demo. Display commands only.</string>
+    <string name="footer">Protocol derived from static analysis of the SumUp Business app. Not affiliated with SumUp.</string>
+
+    <string name="error_not_ready">Reader is not ready</string>
+    <string name="text_too_long">Text is longer than the reader can show</string>
+    <string name="text_empty">Enter some text first</string>
+    <string name="amount_empty">Enter an amount first</string>
 </resources>

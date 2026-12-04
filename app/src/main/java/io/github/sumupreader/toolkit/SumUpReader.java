@@ -35,6 +35,10 @@ public final class SumUpReader {
         void onDisconnected();
 
         void onError(String message);
+
+        void onReaderInfo(ReaderInfo info);
+
+        void onCardStatus(CardStatus status);
     }
 
     public interface ReplyCallback {
@@ -95,14 +99,13 @@ public final class SumUpReader {
     private UUID descriptorTarget;
     private boolean nameReadPending;
     private boolean bondWaitStarted;
+    private boolean closed;
     private int lastStatus = -1;
 
     private int pendingSeq = -1;
     private int pendingModule = -1;
     private int pendingCommand = -1;
     private ReplyCallback pendingCallback;
-    private byte[] lastAck;
-    private Runnable ackGrace;
     private Runnable pendingTimeout;
 
     private final BluetoothGattCallback callback = new BluetoothGattCallback() {
@@ -114,8 +117,10 @@ public final class SumUpReader {
             } else if (newState == BluetoothGatt.STATE_DISCONNECTED) {
                 log("disconnected");
                 ready = false;
-                listener.onDisconnected();
-            } else if (status != BluetoothGatt.GATT_SUCCESS) {
+                if (!closed) {
+                    listener.onDisconnected();
+                }
+            } else if (status != BluetoothGatt.GATT_SUCCESS && !closed) {
                 log("connection state error: " + status);
                 listener.onError("connection failed: status " + status);
             }
@@ -236,6 +241,10 @@ public final class SumUpReader {
 
     public String getReaderName() {
         return readerName;
+    }
+
+    public String getReaderModel() {
+        return modelFor(serviceUuid);
     }
 
     public boolean isReady() {
@@ -466,11 +475,16 @@ public final class SumUpReader {
     }
 
     public void sendText(String text) {
+        sendText(text, false);
+    }
+
+    /** Draw text.  keep=true uses timeout 0, which leaves it on screen. */
+    public void sendText(String text, boolean keep) {
         if (!ready) {
             listener.onError("reader is not ready");
             return;
         }
-        sendCommand(Protocol.displayText(text, nextSeq()), frame ->
+        sendCommand(Protocol.displayText(text, keep ? 0 : 8, nextSeq()), frame ->
                 log("text reply: " + (frame == null ? "(none)" : Protocol.hex(frame))));
     }
 
@@ -484,13 +498,43 @@ public final class SumUpReader {
     }
 
     public void sendSimulatedPayment(String amountText) {
-        sendText("TAP OR INSERT " + amountText);
-        main.postDelayed(() -> sendResult(true), 3000);
+        sendSimulatedPayment(amountText, true);
+    }
+
+    public void sendSimulatedPayment(String amountText, boolean approved) {
+        sendText("TAP OR INSERT " + amountText, true);
+        main.postDelayed(() -> {
+            if (ready) {
+                sendResult(approved);
+            }
+        }, 3000);
+    }
+
+    public void queryCardStatus() {
+        if (!ready) {
+            listener.onError("reader is not ready");
+            return;
+        }
+        sendCommand(Protocol.cardStatus(nextSeq()), frame -> {
+            if (frame == null) {
+                log("card status: no reply");
+            }
+        });
     }
 
     private void sendDeviceInfo() {
-        sendCommand(Protocol.getDeviceInfo(nextSeq()), frame ->
-                log("device info reply: " + (frame == null ? "(none)" : Protocol.hex(frame))));
+        sendCommand(Protocol.getDeviceInfo(nextSeq()), frame -> {
+            log("device info reply: " + (frame == null ? "(none)" : Protocol.hex(frame)));
+            main.post(this::queryCardStatus);
+        });
+    }
+
+    public void refreshReaderInfo() {
+        if (!ready) {
+            listener.onError("reader is not ready");
+            return;
+        }
+        sendDeviceInfo();
     }
 
     private void sendCommand(byte[] frame, ReplyCallback callback) {
@@ -502,8 +546,6 @@ public final class SumUpReader {
         pendingModule = frame[4] & 0xFF;
         pendingCommand = frame[5] & 0xFF;
         pendingCallback = callback;
-        lastAck = null;
-        ackGrace = null;
 
         byte[] payload = "air".equals(family) ? frame : Protocol.stuff(frame);
         for (int offset = 0; offset < payload.length; offset += 20) {
@@ -511,7 +553,7 @@ public final class SumUpReader {
             enqueueWrite(writeChar.getUuid(), chunk);
         }
 
-        pendingTimeout = () -> finishPending(lastAck);
+        pendingTimeout = () -> finishPending(null);
         main.postDelayed(pendingTimeout, 6000);
     }
 
@@ -524,10 +566,6 @@ public final class SumUpReader {
         if (pendingTimeout != null) {
             main.removeCallbacks(pendingTimeout);
             pendingTimeout = null;
-        }
-        if (ackGrace != null) {
-            main.removeCallbacks(ackGrace);
-            ackGrace = null;
         }
         callback.onReply(frame);
     }
@@ -619,18 +657,22 @@ public final class SumUpReader {
         int command = frame[5] & 0xFF;
         log(String.format(Locale.ROOT, "rx seq=%d module=0x%02X cmd=0x%02X %s",
                 messageSeq, module, command, Protocol.hex(frame)));
+        if (module == Protocol.MODULE_READER && command == Protocol.CMD_GET_DEVICE_INFO) {
+            ReaderInfo info = ReaderInfo.parse(frame);
+            if (info != null && info.hasData()) {
+                main.post(() -> listener.onReaderInfo(info));
+            }
+        } else if (module == Protocol.MODULE_READER && command == Protocol.CMD_CARD_STATUS) {
+            CardStatus status = CardStatus.parse(frame);
+            if (status != null) {
+                main.post(() -> listener.onCardStatus(status));
+            }
+        }
         if (pendingCallback == null || messageSeq != pendingSeq) {
             return;
         }
         if (module == 0x80) {
-            lastAck = frame;
-            if (ackGrace == null) {
-                ackGrace = () -> {
-                    ackGrace = null;
-                    finishPending(lastAck);
-                };
-                main.postDelayed(ackGrace, 1000);
-            }
+            finishPending(frame);
             return;
         }
         if (module == pendingModule && command == pendingCommand) {
@@ -640,12 +682,10 @@ public final class SumUpReader {
 
     @SuppressWarnings("MissingPermission")
     public void close() {
+        closed = true;
         ready = false;
         if (pendingTimeout != null) {
             main.removeCallbacks(pendingTimeout);
-        }
-        if (ackGrace != null) {
-            main.removeCallbacks(ackGrace);
         }
         pendingCallback = null;
         writeQueue.clear();

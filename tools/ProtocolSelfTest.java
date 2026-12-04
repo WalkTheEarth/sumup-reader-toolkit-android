@@ -22,6 +22,40 @@ public final class ProtocolSelfTest {
         if (Protocol.crc16(frame, 1, frame.length - 4) != 0x3C62) {
             throw new AssertionError("frame CRC mismatch");
         }
+
+        byte[] keep = Protocol.displayText("HELLO", 0, 3);
+        if ((keep[keep.length - 4] & 0xFF) != 0) {
+            throw new AssertionError("persistent display timeout is not zero");
+        }
+
+        byte[] cardFrame = Protocol.frame(1, 4, new byte[]{0x00, 0x00, 0x01}, 9);
+        CardStatus card = CardStatus.parse(cardFrame);
+        if (card == null || !card.ok || !card.chipAvailable || !card.cardPresent()) {
+            throw new AssertionError("card_status parse failed");
+        }
+
+        byte[] muteFrame = Protocol.frame(1, 4, new byte[]{(byte) 0xFF, (byte) 0xD5}, 9);
+        CardStatus mute = CardStatus.parse(muteFrame);
+        if (mute == null || !mute.cardMute) {
+            throw new AssertionError("card mute parse failed");
+        }
+
+        byte[] infoData = Protocol.concat(
+                new byte[]{0x00, 0x00},
+                Protocol.tlv(0xC1, new byte[]{0x00, 0x07, 0x1E}),
+                Protocol.tlv(0xC7, new byte[]{0x00, 0x00, 0x00, 0x12, 0x34}),
+                Protocol.tlv(0xC6, new byte[]{'4', '0', '3', '0'}),
+                Protocol.tlv(0xCC, new byte[]{85}),
+                Protocol.tlv(0xD0, new byte[]{1, 2, 3}));
+        ReaderInfo info = ReaderInfo.parse(Protocol.frame(1, 1, infoData, 4));
+        if (info == null || !"7.30".equals(info.firmware)
+                || !"000000001165".equals(info.serial)
+                || !"4030".equals(info.partNumber)
+                || info.battery != 85
+                || !"1.2.3".equals(info.bluetooth)) {
+            throw new AssertionError("device info parse failed");
+        }
+
         System.out.println("protocol self-test OK");
     }
 }

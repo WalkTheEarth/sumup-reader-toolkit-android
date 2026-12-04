@@ -15,6 +15,7 @@ final class Protocol {
 
     static final int MODULE_READER = 0x01;
     static final int CMD_GET_DEVICE_INFO = 0x01;
+    static final int CMD_CARD_STATUS = 0x04;
     static final int CMD_RESULT_DISPLAY = 0x0A;
     static final int CMD_DISPLAY_TEXT = 0x0B;
     static final int CMD_SHOW_TEXT_SCREEN = 0x17;
@@ -102,15 +103,31 @@ final class Protocol {
      * 00 00 00 01 00 &lt;len+1&gt; &lt;text&gt; 00 FF 08
      */
     static byte[] displayText(String text, int seq) {
+        return displayText(text, 8, seq);
+    }
+
+    /**
+     * Air-family display_text (0x010B).  Layout verified against a public
+     * capture ("Please remove card", CRC 0x3C62):
+     * 00 00 00 01 00 &lt;len+1&gt; &lt;text&gt; 00 FF &lt;timeout&gt;.
+     * The official app uses timeout 00 for its persistent "SumUp PIN+" screen.
+     */
+    static byte[] displayText(String text, int timeoutSeconds, int seq) {
         byte[] raw = text.getBytes(StandardCharsets.UTF_8);
         if (raw.length + 1 > 0xFF) {
             throw new IllegalArgumentException("text too long");
         }
+        int timeout = Math.max(0, Math.min(255, timeoutSeconds));
         byte[] data = concat(
                 new byte[]{0x00, 0x00, 0x00, 0x01, 0x00, (byte) (raw.length + 1)},
                 raw,
-                new byte[]{0x00, (byte) 0xFF, 0x08});
+                new byte[]{0x00, (byte) 0xFF, (byte) timeout});
         return frame(MODULE_READER, CMD_DISPLAY_TEXT, data, seq);
+    }
+
+    /** Read-only card presence query (0x0104). */
+    static byte[] cardStatus(int seq) {
+        return frame(MODULE_READER, CMD_CARD_STATUS, new byte[0], seq);
     }
 
     static byte[] showText(List<String> lines, String totalLabel, boolean centered, int seq) {        int maxRows = totalLabel.isEmpty() ? 6 : 5;
